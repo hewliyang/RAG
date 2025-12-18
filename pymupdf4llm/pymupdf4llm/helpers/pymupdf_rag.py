@@ -62,6 +62,23 @@ pymupdf.TOOLS.unset_quad_corrections(True)
 GRAPHICS_TEXT = "\n![](%s)\n"
 
 
+class ImageFilters:
+    """Filter images and graphics based on custom criteria."""
+
+    def __init__(self, filters: list):
+        self.filters = filters
+
+    def check_img(self, img_or_rect) -> bool:
+        """Apply all filters to an image/rect. Return True if all pass."""
+        bs = []
+        for filter_func in self.filters:
+            try:
+                bs.append(filter_func(img_or_rect))
+            except:
+                bs.append(True)  # if filter fails, don't exclude the image
+        return all(bs)
+
+
 class IdentifyHeaders:
     """Compute data for identifying header text.
 
@@ -343,6 +360,7 @@ def to_markdown(
     show_progress=False,
     use_glyphs=False,
     ignore_alpha=False,
+    image_checks=None,
     **kwargs,
 ) -> str:
     """Process the document and return the text of the selected pages.
@@ -369,6 +387,7 @@ def to_markdown(
         show_progress: (bool, False) print progress as each page is processed.
         use_glyphs: (bool, False) replace the Invalid Unicode by glyph numbers.
         ignore_alpha: (bool, True) ignore text with alpha = 0 (transparent).
+        image_checks: (list, None) list of filter functions to apply to images/graphics.
 
     """
     if kwargs.keys():
@@ -391,6 +410,11 @@ def to_markdown(
     IMG_PATH = image_path
     if IMG_PATH and write_images is True and not os.path.exists(IMG_PATH):
         os.mkdir(IMG_PATH)
+
+    # Initialize image filters
+    if image_checks is None:
+        image_checks = []
+    image_filter = ImageFilters(image_checks)
 
     if not isinstance(doc, pymupdf.Document):
         doc = pymupdf.open(doc)
@@ -465,7 +489,7 @@ def to_markdown(
             middle = (hot.tl + hot.br) / 2  # middle point of hot area
             if not middle in bbox:
                 continue  # does not touch the bbox
-            text = f'[{span["text"].strip()}]({link["uri"]})'
+            text = f"[{span['text'].strip()}]({link['uri']})"
             return text
 
     def save_image(parms, rect, i):
@@ -1007,6 +1031,7 @@ def to_markdown(
             and i["bbox"].intersects(parms.clip)
             and i["bbox"].width > 3
             and i["bbox"].height > 3
+            and image_filter.check_img(i)  # apply custom image filters
         ]
 
         # sort descending by image area size
@@ -1106,7 +1131,7 @@ def to_markdown(
         # walk through all vector graphics outside any table
         clusters = page.cluster_drawings(drawings=paths)
         for bbox in clusters:
-            if is_significant(bbox, paths):
+            if is_significant(bbox, paths) and image_filter.check_img(bbox):
                 vg_clusters0.append(bbox)
 
         # remove paths that are not in some relevant graphic
@@ -1369,4 +1394,4 @@ if __name__ == "__main__":
     outname = FILENAME + ".md"
     pathlib.Path(outname).write_bytes(md_string.encode())
     t1 = time.perf_counter()  # stop timer
-    print(f"Markdown creation time for {FILENAME=} {round(t1-t0,2)} sec.")
+    print(f"Markdown creation time for {FILENAME=} {round(t1 - t0, 2)} sec.")

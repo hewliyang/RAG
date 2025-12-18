@@ -14,6 +14,7 @@ version_tuple = tuple(map(int, version.split(".")))
 if pymupdf._get_layout is None:
     from .helpers.pymupdf_rag import (
         IdentifyHeaders,
+        ImageFilters,
         TocHeaders,
         to_markdown,
         to_json,
@@ -75,11 +76,14 @@ else:
         ignore_code=False,
         show_progress=False,
         use_ocr=True,
+        image_checks=None,
         # unsupported options for pymupdf layout:
         **kwargs,
     ):
         if write_images and embed_images:
             raise ValueError("Cannot both write_images and embed_images")
+        if image_checks is not None:
+            print("Warning: 'image_checks' parameter is not supported in layout mode (requires pymupdf-layout).")
         parsed_doc = parse_document(
             doc,
             filename=filename,
