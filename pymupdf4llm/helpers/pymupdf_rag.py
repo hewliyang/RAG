@@ -238,7 +238,7 @@ def to_markdown(
             middle = (hot.tl + hot.br) / 2  # middle point of hot area
             if not middle in bbox:
                 continue  # does not touch the bbox
-            text = f'[{span["text"].strip()}]({link["uri"]})'
+            text = f"[{span['text'].strip()}]({link['uri']})"
             return text
 
     def save_image(page, rect, i):
@@ -522,7 +522,7 @@ def to_markdown(
         graphics = []
 
         # Locate all tables on page
-        tabs = page.find_tables(clip=clip, strategy=table_strategy)
+        tabs = page.find_tables(clip=clip, strategy=table_strategy) or []
 
         # Make a list of table boundary boxes.
         # Must include the header bbox (which may exist outside tab.bbox)
@@ -713,4 +713,4 @@ if __name__ == "__main__":
     outname = doc.name.replace(".pdf", ".md")
     pathlib.Path(outname).write_bytes(md_string.encode())
     t1 = time.perf_counter()  # stop timer
-    print(f"Markdown creation time for {doc.name=} {round(t1-t0,2)} sec.")
+    print(f"Markdown creation time for {doc.name=} {round(t1 - t0, 2)} sec.")
